@@ -1,0 +1,67 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper: verifies user is logged in and their UID exists in the /staff whitelist collection
+    function isStaff() {
+      return request.auth != null &&
+        exists(/databases/$(database)/documents/staff/$(request.auth.uid));
+    }
+
+    match /complaints/{complaintId} {
+      // 1. Students: direct single-document read with exact reference key
+      allow get: if true;
+
+      // 2. Staff: list all complaints in the queue (public listing is denied)
+      allow list: if isStaff();
+
+      // 3. Students: submit complaint with strict schema validation
+      allow create: if 
+        request.resource.data.keys().hasAll([
+          'location', 'issueType', 'description', 'isUrgent',
+          'status', 'assignedOwner', 'expectedTime', 'createdAt'
+        ]) &&
+        request.resource.data.keys().hasOnly([
+          'location', 'issueType', 'description', 'isUrgent',
+          'status', 'assignedOwner', 'expectedTime', 'createdAt'
+        ]) &&
+        request.resource.data.location is string &&
+        request.resource.data.location.size() >= 3 &&
+        request.resource.data.location.size() <= 100 &&
+        request.resource.data.issueType in [
+          'Electrical', 'Plumbing', 'Furniture', 'Door/Lock', 'Mess', 'Wi-Fi', 'Other'
+        ] &&
+        request.resource.data.description is string &&
+        request.resource.data.description.size() >= 5 &&
+        request.resource.data.description.size() <= 1000 &&
+        request.resource.data.isUrgent is bool &&
+        request.resource.data.status == 'Submitted' &&
+        request.resource.data.assignedOwner == '' &&
+        request.resource.data.expectedTime == '' &&
+        request.resource.data.createdAt is timestamp;
+
+      // 4. Staff: update only status, assignedOwner, expectedTime, and updatedAt
+      allow update: if isStaff() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'assignedOwner', 'expectedTime', 'updatedAt'
+        ]) &&
+        request.resource.data.status in [
+          'Submitted', 'Assigned', 'In Progress', 'Resolved'
+        ] &&
+        request.resource.data.assignedOwner is string &&
+        request.resource.data.assignedOwner.size() <= 100 &&
+        request.resource.data.expectedTime is string &&
+        request.resource.data.expectedTime.size() <= 100 &&
+        request.resource.data.updatedAt is timestamp;
+
+      // 5. Staff: delete complaints
+      allow delete: if isStaff();
+    }
+
+    // Staff whitelist: Read-only for authenticated staff member; write denied from client
+    match /staff/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+  }
+}
