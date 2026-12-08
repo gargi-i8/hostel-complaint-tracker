@@ -1,0 +1,11 @@
+{
+  "name": "hostel-complaint-tracker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "HostelCare — Smart Hostel Management & Complaint Portal",
+  "type": "module",
+  "scripts": {
+    "dev": "node dev-server.mjs",
+    "start": "node dev-server.mjs"
+  }
+}

@@ -1,177 +1,801 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-mode="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Hostel Complaint Tracker</title>
+  <meta name="theme-color" content="#060c1f">
+  <title>HostelCare — Hostel Management &amp; Complaint Portal</title>
+  <script>
+    (function () {
+      try {
+        var savedMode = localStorage.getItem('hct_mode');
+        if (savedMode === 'light' || savedMode === 'dark') {
+          document.documentElement.setAttribute('data-mode', savedMode);
+        } else {
+          document.documentElement.setAttribute('data-mode', 'dark');
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="app-container">
-    <header>
-      <h1>Hostel Complaint Tracker</h1>
-      <p class="subtitle">Report facility issues and track repair status</p>
-      
-      <nav class="nav-bar" aria-label="Main Navigation">
-        <button id="nav-report" class="nav-btn active" type="button">Report an Issue</button>
-        <button id="nav-track" class="nav-btn" type="button">Track Complaint</button>
-        <button id="nav-staff" class="nav-btn" type="button">Staff Portal</button>
-      </nav>
-    </header>
+  <!-- Dynamic Animated Aurora, Nebula, Light Waves & Particle Wallpaper -->
+  <div id="aurora-wallpaper" class="aurora-wallpaper" aria-hidden="true">
+    <div class="aurora-gradient-layer"></div>
+    <div class="aurora-blob aurora-blob-blue"></div>
+    <div class="aurora-blob aurora-blob-purple"></div>
+    <div class="aurora-blob aurora-blob-cyan"></div>
+    <div class="aurora-wave aurora-wave-1"></div>
+    <div class="aurora-wave aurora-wave-2"></div>
+    <div class="aurora-orb aurora-orb-1"></div>
+    <div class="aurora-orb aurora-orb-2"></div>
+    <div class="aurora-orb aurora-orb-3"></div>
+    <canvas id="aurora-canvas" class="aurora-canvas"></canvas>
+    <div id="cursor-glow" class="cursor-glow"></div>
+    <div class="aurora-grid-overlay"></div>
+  </div>
 
+  <!-- Sticky Glass Top Navigation -->
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="#home" id="brand-home-link" class="brand" aria-label="HostelCare Home">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 21h18"></path>
+            <path d="M5 21V7l8-4v18"></path>
+            <path d="M19 21V11l-6-4"></path>
+            <path d="M9 9v.01"></path>
+            <path d="M9 12v.01"></path>
+            <path d="M9 15v.01"></path>
+            <path d="M9 18v.01"></path>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">HostelCare</span>
+          <span class="brand-subtitle">Smart Campus Facility Portal</span>
+        </div>
+      </a>
+
+      <nav id="main-nav" class="nav-bar" role="tablist" aria-label="Main Navigation">
+        <button id="nav-home" class="nav-btn active" type="button" role="tab" aria-selected="true" aria-controls="screen-home">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+            <polyline points="9 22 9 12 15 12 15 22"></polyline>
+          </svg>
+          <span>Home</span>
+        </button>
+        <button id="nav-report" class="nav-btn" type="button" role="tab" aria-selected="false" aria-controls="screen-report">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 20h9"></path>
+            <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+          </svg>
+          <span>Report an Issue</span>
+        </button>
+        <button id="nav-track" class="nav-btn" type="button" role="tab" aria-selected="false" aria-controls="screen-track">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.3-4.3"></path>
+          </svg>
+          <span>Track Complaint</span>
+        </button>
+        <button id="nav-staff" class="nav-btn" type="button" role="tab" aria-selected="false" aria-controls="screen-staff">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+          </svg>
+          <span>Staff Portal</span>
+        </button>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" id="mode-toggle" class="mode-toggle-btn" aria-label="Toggle dark and light theme" aria-pressed="true" title="Switch Light / Dark Mode">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2"></path>
+            <path d="M12 20v2"></path>
+            <path d="m4.93 4.93 1.41 1.41"></path>
+            <path d="m17.66 17.66 1.41 1.41"></path>
+            <path d="M2 12h2"></path>
+            <path d="M20 12h2"></path>
+            <path d="m6.34 17.66-1.41 1.41"></path>
+            <path d="m19.07 4.93-1.41 1.41"></path>
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+          </svg>
+          <span id="mode-toggle-label">Light Mode</span>
+        </button>
+
+        <button type="button" id="mobile-menu-btn" class="mobile-menu-btn" aria-label="Open navigation menu" aria-expanded="false" aria-controls="main-nav">
+          <svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="4" x2="20" y1="6" y2="6"></line>
+            <line x1="4" x2="20" y1="12" y2="12"></line>
+            <line x1="4" x2="20" y1="18" y2="18"></line>
+          </svg>
+          <svg class="close-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display: none;">
+            <path d="M18 6 6 18"></path>
+            <path d="m6 6 12 12"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="app-shell">
     <main>
-      <!-- Screen 1: Report an Issue -->
-      <section id="screen-report" class="screen-card active">
-        <h2>Report an Issue</h2>
-        
-        <div class="privacy-notice">
-          <strong>Privacy Notice:</strong> Anyone with your complaint reference can view the location and description. Do not include student names, roll numbers, room resident identities, phone numbers, or any personal details in your submission.
+      <!-- =====================================================
+           PAGE 1: LANDING / HOME PAGE
+           ===================================================== -->
+      <section id="screen-home" class="screen-view active" role="tabpanel" aria-labelledby="nav-home">
+        <!-- Hero Section -->
+        <div class="hero-card glass-card">
+          <div class="hero-badge">
+            <span class="live-dot" aria-hidden="true"></span>
+            <span>University Hostel Maintenance &amp; Issue Resolution</span>
+          </div>
+          <h1 class="hero-headline">
+            Smart Hostel Complaint<br>
+            <span class="gradient-text">Reporting &amp; Live Tracking</span>
+          </h1>
+          <p class="hero-description">
+            Report electrical, plumbing, Wi-Fi, furniture, or cleaning issues in seconds—with zero personal data exposed. Receive a private tracking ID, attach visual proof, and watch repairs progress in real time.
+          </p>
+          <div class="hero-cta-group">
+            <button type="button" id="hero-get-started-btn" class="primary-btn btn-glow">
+              <span>Get Started</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14"></path>
+                <path d="m12 5 7 7-7 7"></path>
+              </svg>
+            </button>
+            <button type="button" id="hero-report-btn" class="secondary-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 20h9"></path>
+                <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+              </svg>
+              <span>Report Complaint</span>
+            </button>
+            <button type="button" id="hero-track-btn" class="secondary-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <path d="m21 21-4.3-4.3"></path>
+              </svg>
+              <span>Track Complaint</span>
+            </button>
+          </div>
         </div>
 
-        <div id="submission-error" class="error-notice" style="display: none;"></div>
-
-        <form id="complaint-form">
-          <div class="form-group">
-            <label for="complaint-location">Location <span class="required">*</span></label>
-            <input 
-              type="text" 
-              id="complaint-location" 
-              name="location" 
-              placeholder="e.g., Block B, Room 204 or Mess Hall 1" 
-              required 
-              minlength="3" 
-              maxlength="100"
-            >
+        <!-- Real-Time Database Statistics -->
+        <div class="home-section">
+          <div class="section-heading-row">
+            <div>
+              <h2 class="section-title">Live Campus Resolution Metrics</h2>
+              <p class="section-subtitle">Real-time aggregate statistics synced directly from Cloud Firestore.</p>
+            </div>
+            <span id="home-stats-sync-badge" class="live-pill">
+              <span class="live-dot" aria-hidden="true"></span>
+              <span id="home-stats-sync-text">Connecting...</span>
+            </span>
           </div>
 
-          <div class="form-group">
-            <label for="complaint-issue-type">Issue Type <span class="required">*</span></label>
-            <select id="complaint-issue-type" name="issueType" required>
-              <option value="" disabled selected>Select an issue category</option>
-              <option value="Electrical">Electrical</option>
-              <option value="Plumbing">Plumbing</option>
-              <option value="Furniture">Furniture</option>
-              <option value="Door/Lock">Door/Lock</option>
-              <option value="Mess">Mess</option>
-              <option value="Wi-Fi">Wi-Fi</option>
-              <option value="Other">Other</option>
-            </select>
+          <div class="stats-grid home-stats-grid">
+            <div class="stat-card glass-card">
+              <div class="stat-icon stat-icon-blue" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                </svg>
+              </div>
+              <div class="stat-body">
+                <span class="stat-label">Total Complaints</span>
+                <span class="stat-value" id="home-stat-total">—</span>
+              </div>
+            </div>
+
+            <div class="stat-card glass-card">
+              <div class="stat-icon stat-icon-amber" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <polyline points="12 6 12 12 16 14"></polyline>
+                </svg>
+              </div>
+              <div class="stat-body">
+                <span class="stat-label">Pending Review</span>
+                <span class="stat-value" id="home-stat-pending">—</span>
+              </div>
+            </div>
+
+            <div class="stat-card glass-card">
+              <div class="stat-icon stat-icon-cyan" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
+                </svg>
+              </div>
+              <div class="stat-body">
+                <span class="stat-label">In Progress</span>
+                <span class="stat-value" id="home-stat-progress">—</span>
+              </div>
+            </div>
+
+            <div class="stat-card glass-card">
+              <div class="stat-icon stat-icon-green" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                  <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                </svg>
+              </div>
+              <div class="stat-body">
+                <span class="stat-label">Resolved</span>
+                <span class="stat-value" id="home-stat-resolved">—</span>
+              </div>
+            </div>
+          </div>
+          <p id="home-stats-note" class="helper-caption" style="display: none;"></p>
+        </div>
+
+        <!-- Feature Showcase -->
+        <div class="home-section">
+          <div class="section-heading-row">
+            <div>
+              <h2 class="section-title">Built for Modern Campus Operations</h2>
+              <p class="section-subtitle">Designed for clarity, privacy, and zero-friction issue resolution.</p>
+            </div>
           </div>
 
-          <div class="form-group">
-            <label for="complaint-description">Description <span class="required">*</span></label>
-            <textarea 
-              id="complaint-description" 
-              name="description" 
-              rows="4" 
-              placeholder="Describe the facility problem in detail (do not include personal info)..." 
-              required 
-              minlength="5" 
-              maxlength="1000"
-            ></textarea>
+          <div class="feature-grid">
+            <article class="feature-card glass-card">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect>
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                </svg>
+              </div>
+              <h3>Privacy-First Reporting</h3>
+              <p>Submit complaints without creating accounts or revealing personal details. Public listing is strictly blocked.</p>
+            </article>
+
+            <article class="feature-card glass-card">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect width="18" height="18" x="3" y="3" rx="2" ry="2"></rect>
+                  <circle cx="9" cy="9" r="2"></circle>
+                  <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"></path>
+                </svg>
+              </div>
+              <h3>Visual Photo Evidence</h3>
+              <p>Drag-and-drop facility photos with automatic client-side compression and secure Firebase Storage hosting.</p>
+            </article>
+
+            <article class="feature-card glass-card">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                </svg>
+              </div>
+              <h3>Real-Time Status Timeline</h3>
+              <p>Enter your private tracking code to watch status transitions, technician assignment, remarks, and ETA live.</p>
+            </article>
+
+            <article class="feature-card glass-card">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 3v18h18"></path>
+                  <path d="m19 9-5 5-4-4-3 3"></path>
+                </svg>
+              </div>
+              <h3>Staff Command Center</h3>
+              <p>Authorized staff gain live analytics charts, multi-criteria filtering, technician dispatch, and status control.</p>
+            </article>
+          </div>
+        </div>
+
+        <!-- How It Works -->
+        <div class="home-section">
+          <div class="section-heading-row">
+            <div>
+              <h2 class="section-title">How It Works</h2>
+              <p class="section-subtitle">Four simple steps from reporting an issue to verified resolution.</p>
+            </div>
           </div>
 
-          <div class="form-group checkbox-group">
-            <label class="checkbox-label" for="complaint-urgent">
-              <input type="checkbox" id="complaint-urgent" name="isUrgent">
-              <span>Mark as urgent (Safety or security issue)</span>
-            </label>
+          <div class="steps-grid">
+            <div class="how-step glass-card">
+              <span class="how-step-num">01</span>
+              <h3>Describe &amp; Prioritize</h3>
+              <p>Select your hostel, room, category, and priority level (Low to Emergency), plus an optional photo.</p>
+            </div>
+            <div class="how-step glass-card">
+              <span class="how-step-num">02</span>
+              <h3>Receive Tracking ID</h3>
+              <p>Get an instant, readable <code>HCT-XXXX-XXXX</code> private key to safeguard your complaint lookup.</p>
+            </div>
+            <div class="how-step glass-card">
+              <span class="how-step-num">03</span>
+              <h3>Technician Assigned</h3>
+              <p>Authorized hostel staff review priority queues, assign a technician, and post estimated repair times.</p>
+            </div>
+            <div class="how-step glass-card">
+              <span class="how-step-num">04</span>
+              <h3>Track Live Progress</h3>
+              <p>Follow the timeline from Submitted through Pending and In Progress until Resolved.</p>
+            </div>
           </div>
-
-          <button type="submit" id="submit-btn" class="submit-btn">Submit Complaint</button>
-        </form>
-
-        <!-- Reference number displayed only after successful save -->
-        <div id="submission-success" class="success-card" style="display: none;">
-          <div class="success-title">Complaint Submitted Successfully</div>
-          <p class="success-text">Your complaint has been saved. Please record your unique reference key below to track repair progress:</p>
-          <div class="reference-box">
-            <span class="reference-label">Complaint Reference Key:</span>
-            <span id="reference-number" class="reference-number"></span>
-          </div>
-          <p class="reference-hint">Keep this reference private. Anyone who has this key can view this complaint's location and description.</p>
-          <button type="button" id="submit-another-btn" class="secondary-btn">Submit Another Complaint</button>
         </div>
       </section>
 
-      <!-- Screen 2: Track Complaint -->
-      <section id="screen-track" class="screen-card">
-        <h2>Track Complaint</h2>
-        <p class="section-intro">Enter your exact complaint reference key to check its current repair progress.</p>
-        
-        <form id="track-form">
-          <div class="form-group">
-            <label for="track-reference">Complaint Reference Key <span class="required">*</span></label>
-            <input 
-              type="text" 
-              id="track-reference" 
-              name="reference" 
-              placeholder="Enter your exact reference key" 
-              required
-            >
-          </div>
-          <button type="submit" id="track-btn" class="submit-btn">Check Status</button>
-        </form>
-
-        <div id="track-error" class="error-notice" style="display: none; margin-top: 16px;"></div>
-
-        <div id="track-result" class="track-card" style="display: none;">
-          <div class="track-header">
-            <span class="track-id-label">Reference: <strong id="result-id"></strong></span>
-            <span id="result-status" class="status-badge"></span>
+      <!-- =====================================================
+           PAGE 2: STUDENT COMPLAINT SUBMISSION
+           ===================================================== -->
+      <section id="screen-report" class="screen-view" role="tabpanel" aria-labelledby="nav-report">
+        <div class="glass-card panel-card">
+          <div class="section-header">
+            <div>
+              <h2>Report a Facility Issue</h2>
+              <p class="section-intro">Submit a hostel repair request to receive an instant live tracking ID.</p>
+            </div>
+            <span class="pill-badge">No login needed</span>
           </div>
 
-          <div class="track-details">
-            <div class="detail-row">
-              <span class="detail-label">Status</span>
-              <span id="result-status-text" class="detail-value"></span>
+          <div class="privacy-notice">
+            <svg class="notice-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+            <div>
+              <strong>Privacy Protection:</strong> Anyone with your complaint reference key can view its location, description, and attached photo. Do not include student names, roll numbers, phone numbers, or faces/ID cards in your text or image.
             </div>
-            <div class="detail-row">
-              <span class="detail-label">Assigned Owner</span>
-              <span id="result-owner" class="detail-value"></span>
+          </div>
+
+          <div id="submission-error" class="error-notice" role="alert" style="display: none;"></div>
+
+          <form id="complaint-form" novalidate>
+            <!-- Hostel Name & Room Number -->
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label for="complaint-hostel">Hostel Name <span class="required">*</span></label>
+                <input
+                  type="text"
+                  id="complaint-hostel"
+                  name="hostelName"
+                  placeholder="e.g., Block B / Aryabhatta Hostel"
+                  required
+                  minlength="2"
+                  maxlength="80"
+                >
+              </div>
+
+              <div class="form-group">
+                <label for="complaint-room">Room Number <span class="required">*</span></label>
+                <input
+                  type="text"
+                  id="complaint-room"
+                  name="roomNumber"
+                  placeholder="e.g., 204 or 2nd Floor Corridor"
+                  required
+                  minlength="1"
+                  maxlength="40"
+                >
+              </div>
             </div>
-            <div class="detail-row">
-              <span class="detail-label">Expected Time / Next Update</span>
-              <span id="result-expected" class="detail-value"></span>
+
+            <!-- Specific Location Field -->
+            <div class="form-group">
+              <label for="complaint-location">Specific Location / Landmark <span class="required">*</span></label>
+              <input
+                type="text"
+                id="complaint-location"
+                name="location"
+                placeholder="e.g., Left-wing washroom switchboard, near study table"
+                required
+                minlength="2"
+                maxlength="120"
+              >
             </div>
-            <div class="detail-row">
-              <span class="detail-label">Location</span>
-              <span id="result-location" class="detail-value"></span>
+
+            <!-- Interactive Category Selector with Icons -->
+            <div class="form-group">
+              <label id="category-group-label">Complaint Category <span class="required">*</span></label>
+              <div class="category-grid" role="radiogroup" aria-labelledby="category-group-label">
+                <label class="category-option">
+                  <input type="radio" name="issueType" value="Furniture" required>
+                  <span class="category-card">
+                    <span class="cat-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M19 9V6a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v3"></path>
+                        <path d="M3 16a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v2H7v-2a2 2 0 0 0-4 0Z"></path>
+                        <path d="M5 18v2"></path>
+                        <path d="M19 18v2"></path>
+                      </svg>
+                    </span>
+                    <span class="cat-name">Furniture</span>
+                  </span>
+                </label>
+
+                <label class="category-option">
+                  <input type="radio" name="issueType" value="Electricity">
+                  <span class="category-card">
+                    <span class="cat-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                      </svg>
+                    </span>
+                    <span class="cat-name">Electricity</span>
+                  </span>
+                </label>
+
+                <label class="category-option">
+                  <input type="radio" name="issueType" value="Plumbing">
+                  <span class="category-card">
+                    <span class="cat-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"></path>
+                      </svg>
+                    </span>
+                    <span class="cat-name">Plumbing</span>
+                  </span>
+                </label>
+
+                <label class="category-option">
+                  <input type="radio" name="issueType" value="Wi-Fi">
+                  <span class="category-card">
+                    <span class="cat-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
+                        <path d="M1.42 9a16 16 0 0 1 21.16 0"></path>
+                        <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+                        <line x1="12" y1="20" x2="12.01" y2="20"></line>
+                      </svg>
+                    </span>
+                    <span class="cat-name">Wi-Fi</span>
+                  </span>
+                </label>
+
+                <label class="category-option">
+                  <input type="radio" name="issueType" value="Cleaning">
+                  <span class="category-card">
+                    <span class="cat-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"></path>
+                      </svg>
+                    </span>
+                    <span class="cat-name">Cleaning</span>
+                  </span>
+                </label>
+
+                <label class="category-option">
+                  <input type="radio" name="issueType" value="Other">
+                  <span class="category-card">
+                    <span class="cat-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect width="7" height="7" x="3" y="3" rx="1"></rect>
+                        <rect width="7" height="7" x="14" y="3" rx="1"></rect>
+                        <rect width="7" height="7" x="14" y="14" rx="1"></rect>
+                        <rect width="7" height="7" x="3" y="14" rx="1"></rect>
+                      </svg>
+                    </span>
+                    <span class="cat-name">Other</span>
+                  </span>
+                </label>
+              </div>
             </div>
-            <div class="detail-row">
-              <span class="detail-label">Issue Category</span>
-              <span id="result-category" class="detail-value"></span>
+
+            <!-- Priority Level Selection -->
+            <div class="form-group">
+              <label id="priority-group-label">Priority Level <span class="required">*</span></label>
+              <div class="priority-grid" role="radiogroup" aria-labelledby="priority-group-label">
+                <label class="priority-option">
+                  <input type="radio" name="priority" value="Low">
+                  <span class="priority-pill priority-low">
+                    <span class="priority-dot"></span>
+                    <span class="priority-text">
+                      <strong>Low</strong>
+                      <small>Minor issue</small>
+                    </span>
+                  </span>
+                </label>
+
+                <label class="priority-option">
+                  <input type="radio" name="priority" value="Medium" checked>
+                  <span class="priority-pill priority-medium">
+                    <span class="priority-dot"></span>
+                    <span class="priority-text">
+                      <strong>Medium</strong>
+                      <small>Standard fix</small>
+                    </span>
+                  </span>
+                </label>
+
+                <label class="priority-option">
+                  <input type="radio" name="priority" value="High">
+                  <span class="priority-pill priority-high">
+                    <span class="priority-dot"></span>
+                    <span class="priority-text">
+                      <strong>High</strong>
+                      <small>Urgent impact</small>
+                    </span>
+                  </span>
+                </label>
+
+                <label class="priority-option">
+                  <input type="radio" name="priority" value="Emergency">
+                  <span class="priority-pill priority-emergency">
+                    <span class="priority-dot"></span>
+                    <span class="priority-text">
+                      <strong>Emergency</strong>
+                      <small>Safety / hazard</small>
+                    </span>
+                  </span>
+                </label>
+              </div>
             </div>
-            <div class="detail-row">
-              <span class="detail-label">Urgency</span>
-              <span id="result-urgency" class="detail-value"></span>
+
+            <!-- Description -->
+            <div class="form-group">
+              <div class="label-row">
+                <label for="complaint-description">Detailed Description <span class="required">*</span></label>
+                <span id="description-counter" class="char-counter">0 / 1500</span>
+              </div>
+              <textarea
+                id="complaint-description"
+                name="description"
+                rows="4"
+                placeholder="Describe the facility problem clearly (do not include personal info)..."
+                required
+                minlength="5"
+                maxlength="1500"
+              ></textarea>
             </div>
+
+            <!-- Drag-and-Drop Image Upload -->
+            <div class="form-group">
+              <label for="complaint-photo">Photo Upload <span class="optional-tag">(Optional &bull; Stored in Firebase Storage)</span></label>
+              <div id="photo-dropzone" class="photo-dropzone" tabindex="0" role="button" aria-label="Upload a photo of the facility issue">
+                <input
+                  type="file"
+                  id="complaint-photo"
+                  name="photo"
+                  accept="image/jpeg,image/png,image/webp,image/*"
+                  class="sr-only-input"
+                >
+                <div id="photo-placeholder" class="photo-placeholder">
+                  <div class="upload-icon-circle" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                      <polyline points="17 8 12 3 7 8"></polyline>
+                      <line x1="12" y1="3" x2="12" y2="15"></line>
+                    </svg>
+                  </div>
+                  <p class="dropzone-title">Click to upload or drag &amp; drop an image</p>
+                  <p class="dropzone-subtitle">JPG, PNG, or WebP &bull; Automatically compressed before upload</p>
+                  <button type="button" id="upload-image-btn" class="secondary-btn btn-sm upload-trigger-btn">Upload Image</button>
+                </div>
+
+                <div id="photo-preview-container" class="photo-preview-container" style="display: none;">
+                  <img id="photo-preview-img" class="photo-preview-thumb" alt="Selected issue preview">
+                  <div class="photo-preview-meta">
+                    <span id="photo-file-name" class="photo-file-name"></span>
+                    <span id="photo-file-size" class="photo-file-size"></span>
+                    <div class="photo-preview-actions">
+                      <button type="button" id="photo-view-btn" class="ghost-btn">Preview Full Size</button>
+                      <button type="button" id="photo-replace-btn" class="ghost-btn">Replace</button>
+                      <button type="button" id="photo-remove-btn" class="danger-ghost-btn">Remove</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div id="photo-error" class="field-error" style="display: none;"></div>
+            </div>
+
+            <button type="submit" id="submit-btn" class="primary-btn btn-glow">
+              <span class="btn-spinner" id="submit-spinner" aria-hidden="true" style="display: none;"></span>
+              <span class="btn-label">Submit Complaint</span>
+            </button>
+          </form>
+
+          <!-- Animated Success Ticket -->
+          <div id="submission-success" class="success-card" style="display: none;">
+            <div class="success-icon-wrap" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+            </div>
+            <h3 class="success-title">Complaint Submitted Successfully!</h3>
+            <p class="success-text">Your complaint has been saved to the hostel maintenance queue. Use this private tracking ID to watch live updates:</p>
+
+            <div class="reference-box">
+              <span class="reference-label">Unique Complaint Tracking ID</span>
+              <div class="reference-code-row">
+                <span id="reference-number" class="reference-number"></span>
+                <button type="button" id="copy-ref-btn" class="copy-btn" aria-label="Copy tracking ID">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect>
+                    <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path>
+                  </svg>
+                  <span id="copy-ref-text">Copy ID</span>
+                </button>
+              </div>
+            </div>
+
+            <p class="reference-hint">Keep this tracking ID private. Anyone who knows it can view this ticket's details and photo.</p>
+
+            <div class="success-actions">
+              <button type="button" id="track-created-btn" class="primary-btn btn-glow">Track Live Status</button>
+              <button type="button" id="submit-another-btn" class="secondary-btn">Submit Another Issue</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           PAGE 3: SMART REAL-TIME COMPLAINT TRACKING
+           ===================================================== -->
+      <section id="screen-track" class="screen-view" role="tabpanel" aria-labelledby="nav-track">
+        <div class="glass-card panel-card">
+          <div class="section-header">
+            <div>
+              <h2>Live Complaint Tracking</h2>
+              <p class="section-intro">Enter your tracking ID (e.g., <code>HCT-7K4M-9P2X</code>) to subscribe to real-time repair updates.</p>
+            </div>
+            <span id="track-live-pill" class="live-pill" style="display: none;">
+              <span class="live-dot" aria-hidden="true"></span>
+              <span>Live Sync Active</span>
+            </span>
+          </div>
+
+          <form id="track-form" class="track-search-form" novalidate>
+            <div class="track-input-group">
+              <label for="track-reference" class="sr-only">Complaint Tracking ID</label>
+              <input
+                type="text"
+                id="track-reference"
+                name="reference"
+                placeholder="Enter tracking ID (e.g. HCT-7K4M-9P2X)"
+                autocomplete="off"
+                spellcheck="false"
+                required
+              >
+              <button type="submit" id="track-btn" class="primary-btn btn-glow">Track Now</button>
+            </div>
+            <p class="helper-caption">Case-insensitive for <code>HCT-XXXX-XXXX</code> IDs. Older 20-character references remain supported.</p>
+          </form>
+
+          <div id="track-error" class="error-notice" role="alert" style="display: none; margin-top: 16px;"></div>
+
+          <!-- Tracking Loading Skeleton -->
+          <div id="track-skeleton" class="skeleton-card" style="display: none;" aria-hidden="true">
+            <div class="skeleton-line w-40"></div>
+            <div class="skeleton-line w-100 h-16"></div>
+            <div class="skeleton-grid">
+              <div class="skeleton-box"></div>
+              <div class="skeleton-box"></div>
+              <div class="skeleton-box"></div>
+              <div class="skeleton-box"></div>
+            </div>
+          </div>
+
+          <!-- Real-Time Result Card -->
+          <div id="track-result" class="track-card" style="display: none;">
+            <div class="track-header">
+              <div class="track-header-left">
+                <span class="track-id-label">Tracking ID <strong id="result-id"></strong></span>
+                <button type="button" id="copy-track-id-btn" class="icon-copy-btn" title="Copy tracking ID" aria-label="Copy tracking ID">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect>
+                    <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path>
+                  </svg>
+                  <span id="copy-track-id-text">Copy</span>
+                </button>
+              </div>
+              <div class="track-header-right">
+                <span id="result-priority-badge" class="priority-badge"></span>
+                <span id="result-status" class="status-badge"></span>
+              </div>
+            </div>
+
+            <!-- Animated Progress Timeline -->
+            <div class="timeline-wrapper" aria-label="Complaint progress timeline">
+              <div class="timeline-progress-track">
+                <div id="timeline-progress-fill" class="timeline-progress-fill" style="width: 0%;"></div>
+              </div>
+              <div class="status-stepper">
+                <div class="step" data-step="Submitted">
+                  <div class="step-dot">1</div>
+                  <span class="step-label">Submitted</span>
+                </div>
+                <div class="step" data-step="Pending">
+                  <div class="step-dot">2</div>
+                  <span class="step-label">Pending</span>
+                </div>
+                <div class="step" data-step="In Progress">
+                  <div class="step-dot">3</div>
+                  <span class="step-label">In Progress</span>
+                </div>
+                <div class="step" data-step="Resolved">
+                  <div class="step-dot">4</div>
+                  <span class="step-label">Resolved</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="track-meta-grid">
+              <div class="meta-tile">
+                <span class="meta-tile-label">Category</span>
+                <span id="result-category" class="meta-tile-value"></span>
+              </div>
+              <div class="meta-tile">
+                <span class="meta-tile-label">Submission Date</span>
+                <span id="result-submitted-at" class="meta-tile-value"></span>
+              </div>
+              <div class="meta-tile">
+                <span class="meta-tile-label">Assigned Technician</span>
+                <span id="result-owner" class="meta-tile-value"></span>
+              </div>
+              <div class="meta-tile">
+                <span class="meta-tile-label">Estimated Resolution</span>
+                <span id="result-expected" class="meta-tile-value"></span>
+              </div>
+              <div class="meta-tile">
+                <span class="meta-tile-label">Hostel &amp; Room</span>
+                <span id="result-hostel-room" class="meta-tile-value"></span>
+              </div>
+              <div class="meta-tile">
+                <span class="meta-tile-label">Specific Location</span>
+                <span id="result-location" class="meta-tile-value"></span>
+              </div>
+            </div>
+
             <div class="detail-block">
-              <span class="detail-label">Description</span>
+              <span class="detail-label">Complaint Description</span>
               <p id="result-description" class="detail-description"></p>
             </div>
+
+            <div id="result-remarks-block" class="detail-block" style="display: none;">
+              <span class="detail-label">Staff Remarks</span>
+              <p id="result-remarks" class="detail-remarks"></p>
+            </div>
+
+            <div id="result-photo-block" class="detail-block" style="display: none;">
+              <span class="detail-label">Attached Image</span>
+              <div class="attached-photo-wrap">
+                <button type="button" id="result-photo-btn" class="photo-thumb-btn" aria-label="View attached photo full size">
+                  <img id="result-photo-img" class="attached-photo-thumb" alt="Complaint photo attachment" loading="lazy">
+                  <span class="photo-zoom-hint">Click to enlarge</span>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      <!-- Screen 3: Staff Portal -->
-      <section id="screen-staff" class="screen-card">
-        <h2>Staff Portal</h2>
-
+      <!-- =====================================================
+           PAGE 4: STAFF ADMIN DASHBOARD
+           ===================================================== -->
+      <section id="screen-staff" class="screen-view" role="tabpanel" aria-labelledby="nav-staff">
         <!-- View A: Staff Sign In -->
-        <div id="staff-login-view">
-          <p class="section-intro">Sign in with authorized staff credentials to view and manage the complaint queue.</p>
-          
-          <div id="staff-login-error" class="error-notice" style="display: none;"></div>
+        <div id="staff-login-view" class="glass-card panel-card staff-login-container">
+          <div class="login-header">
+            <div class="login-icon-badge" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+              </svg>
+            </div>
+            <h2>Staff Admin Portal</h2>
+            <p class="section-intro">Sign in with an authorized staff Firebase account to access live analytics, triage complaints, and dispatch technicians.</p>
+          </div>
 
-          <form id="staff-login-form">
+          <div id="staff-login-error" class="error-notice" role="alert" style="display: none;"></div>
+
+          <form id="staff-login-form" class="login-form-card" novalidate>
             <div class="form-group">
               <label for="staff-email">Staff Email <span class="required">*</span></label>
-              <input 
-                type="email" 
-                id="staff-email" 
-                name="email" 
-                placeholder="staff@example.com" 
+              <input
+                type="email"
+                id="staff-email"
+                name="email"
+                placeholder="staff@hostel.edu"
                 required
                 autocomplete="email"
               >
@@ -179,36 +803,241 @@
 
             <div class="form-group">
               <label for="staff-password">Password <span class="required">*</span></label>
-              <input 
-                type="password" 
-                id="staff-password" 
-                name="password" 
-                placeholder="••••••••" 
-                required
-                autocomplete="current-password"
-              >
+              <div class="password-input-wrap">
+                <input
+                  type="password"
+                  id="staff-password"
+                  name="password"
+                  placeholder="Enter your password"
+                  required
+                  autocomplete="current-password"
+                >
+                <button type="button" id="toggle-password-btn" class="password-toggle-btn" aria-label="Show password" title="Show password">
+                  <svg class="eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                  <svg class="eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display: none;">
+                    <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"></path>
+                    <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"></path>
+                    <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"></path>
+                    <line x1="2" x2="22" y1="2" y2="22"></line>
+                  </svg>
+                </button>
+              </div>
             </div>
 
-            <button type="submit" id="staff-login-btn" class="submit-btn">Sign In</button>
+            <button type="submit" id="staff-login-btn" class="primary-btn btn-glow">
+              <span class="btn-spinner" id="staff-login-spinner" aria-hidden="true" style="display: none;"></span>
+              <span class="btn-label">Staff Login</span>
+            </button>
           </form>
         </div>
 
-        <!-- View B: Staff Dashboard & Queue -->
+        <!-- View B: Staff Admin Dashboard -->
         <div id="staff-dashboard-view" style="display: none;">
-          <div class="staff-header-bar">
-            <span class="staff-user-label">Signed in as: <strong id="staff-user-email"></strong></span>
-            <button type="button" id="staff-logout-btn" class="secondary-btn">Sign Out</button>
+          <!-- Top Bar -->
+          <div class="glass-card dashboard-topbar">
+            <div class="staff-user-info">
+              <span class="staff-status-dot" aria-hidden="true"></span>
+              <div>
+                <span class="staff-user-label">Signed in as <strong id="staff-user-email"></strong></span>
+                <span class="staff-sync-sub">Real-time Firestore sync enabled</span>
+              </div>
+            </div>
+            <div class="staff-header-actions">
+              <button type="button" id="staff-logout-btn" class="secondary-btn btn-sm">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                  <polyline points="16 17 21 12 16 7"></polyline>
+                  <line x1="21" y1="12" x2="9" y2="12"></line>
+                </svg>
+                <span>Logout</span>
+              </button>
+            </div>
           </div>
 
-          <div id="staff-queue-notice" class="success-notice" style="display: none;"></div>
-          <div id="staff-queue-error" class="error-notice" style="display: none;"></div>
-          <div id="staff-queue-loading" class="queue-loading">Loading complaint queue...</div>
-          <div id="staff-queue-empty" class="queue-empty" style="display: none;">No complaints found in the queue.</div>
+          <!-- KPI Cards -->
+          <div class="stats-grid dashboard-kpi-grid" id="staff-stats-grid">
+            <div class="stat-card glass-card">
+              <span class="stat-label">Total Complaints</span>
+              <span class="stat-value" id="stat-total">0</span>
+            </div>
+            <div class="stat-card glass-card stat-pending">
+              <span class="stat-label">Pending Complaints</span>
+              <span class="stat-value" id="stat-pending">0</span>
+            </div>
+            <div class="stat-card glass-card stat-progress">
+              <span class="stat-label">In-Progress</span>
+              <span class="stat-value" id="stat-progress">0</span>
+            </div>
+            <div class="stat-card glass-card stat-resolved">
+              <span class="stat-label">Resolved</span>
+              <span class="stat-value" id="stat-resolved">0</span>
+            </div>
+          </div>
+
+          <!-- Analytics Charts Row -->
+          <div class="analytics-grid">
+            <div class="glass-card chart-card">
+              <div class="chart-header">
+                <h3>Status Distribution</h3>
+                <span class="chart-caption">Live workflow split</span>
+              </div>
+              <div class="donut-chart-wrap">
+                <svg id="status-donut-svg" class="donut-svg" viewBox="0 0 180 180" role="img" aria-label="Complaint status distribution chart"></svg>
+                <div id="status-donut-legend" class="donut-legend"></div>
+              </div>
+            </div>
+
+            <div class="glass-card chart-card">
+              <div class="chart-header">
+                <h3>Complaints by Category</h3>
+                <span class="chart-caption">Interactive breakdown</span>
+              </div>
+              <div id="category-bar-chart" class="bar-chart-list" role="img" aria-label="Complaints by category chart"></div>
+            </div>
+          </div>
+
+          <!-- Recent Complaints Quick Strip -->
+          <div class="glass-card recent-strip-card" id="recent-strip-card" style="display: none;">
+            <div class="recent-strip-header">
+              <h3>Recent Complaints</h3>
+              <span class="chart-caption">Click to jump to ticket</span>
+            </div>
+            <div id="recent-complaints-strip" class="recent-strip-list"></div>
+          </div>
+
+          <!-- Search & Filters Toolbar -->
+          <div class="glass-card filter-toolbar">
+            <div class="search-toolbar-row">
+              <div class="search-input-wrap">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <path d="m21 21-4.3-4.3"></path>
+                </svg>
+                <input
+                  type="search"
+                  id="staff-search"
+                  placeholder="Search ID, hostel, room, location, description, or technician..."
+                  aria-label="Search complaints"
+                >
+              </div>
+              <button type="button" id="staff-search-btn" class="primary-btn btn-sm search-action-btn">Search</button>
+              <button type="button" id="staff-search-clear" class="secondary-btn btn-sm">Clear</button>
+            </div>
+
+            <div class="filter-controls-row">
+              <select id="filter-category" aria-label="Filter by category">
+                <option value="all">All Categories</option>
+                <option value="Furniture">Furniture</option>
+                <option value="Electricity">Electricity</option>
+                <option value="Plumbing">Plumbing</option>
+                <option value="Wi-Fi">Wi-Fi</option>
+                <option value="Cleaning">Cleaning</option>
+                <option value="Other">Other</option>
+              </select>
+
+              <select id="filter-status" aria-label="Filter by status">
+                <option value="all">All Statuses</option>
+                <option value="Submitted">Submitted</option>
+                <option value="Pending">Pending</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Resolved">Resolved</option>
+              </select>
+
+              <select id="filter-date" aria-label="Filter by date">
+                <option value="all">All Dates</option>
+                <option value="today">Today</option>
+                <option value="7d">Last 7 Days</option>
+                <option value="30d">Last 30 Days</option>
+              </select>
+
+              <select id="filter-priority" aria-label="Filter by priority">
+                <option value="all">All Priorities</option>
+                <option value="Emergency">Emergency</option>
+                <option value="High">High</option>
+                <option value="Medium">Medium</option>
+                <option value="Low">Low</option>
+              </select>
+
+              <button type="button" id="reset-filters-btn" class="secondary-btn btn-sm">Reset</button>
+            </div>
+            <div class="filter-meta-row">
+              <span id="queue-filter-count" class="chart-caption">Loading queue...</span>
+            </div>
+          </div>
+
+          <div id="staff-queue-error" class="error-notice" role="alert" style="display: none;"></div>
+
+          <!-- Staff Queue Loading Skeletons -->
+          <div id="staff-queue-loading" class="skeleton-stack" aria-hidden="true">
+            <div class="glass-card skeleton-card">
+              <div class="skeleton-line w-40"></div>
+              <div class="skeleton-line w-100"></div>
+              <div class="skeleton-line w-70"></div>
+            </div>
+            <div class="glass-card skeleton-card">
+              <div class="skeleton-line w-40"></div>
+              <div class="skeleton-line w-100"></div>
+              <div class="skeleton-line w-70"></div>
+            </div>
+          </div>
+
+          <div id="staff-queue-empty" class="glass-card queue-empty" style="display: none;">
+            No complaints match the current view or filters.
+          </div>
 
           <div id="staff-queue-list" class="queue-list"></div>
         </div>
       </section>
     </main>
+
+    <footer class="app-footer glass-card">
+      <div class="footer-brand">
+        <strong>HostelCare</strong> &bull; University Hostel Complaint &amp; Facility Portal
+      </div>
+      <div class="footer-links">
+        <button type="button" class="footer-link-btn" data-nav-target="home">Home</button>
+        <button type="button" class="footer-link-btn" data-nav-target="report">Report Issue</button>
+        <button type="button" class="footer-link-btn" data-nav-target="track">Track Status</button>
+        <button type="button" class="footer-link-btn" data-nav-target="staff">Staff Admin</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Interactive Chart Tooltip -->
+  <div id="chart-tooltip" class="chart-tooltip" role="status" style="display: none;"></div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Photo Lightbox Modal -->
+  <div id="photo-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Photo attachment preview" style="display: none;">
+    <div class="modal-content photo-modal-content glass-card">
+      <button type="button" id="photo-modal-close" class="modal-close-btn" aria-label="Close photo preview">&times;</button>
+      <img id="photo-modal-img" class="modal-full-img" alt="Enlarged complaint photo">
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div id="delete-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title" style="display: none;">
+    <div class="modal-content confirm-modal-content glass-card">
+      <div class="confirm-icon-wrap" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="3 6 5 6 21 6"></polyline>
+          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+        </svg>
+      </div>
+      <h3 id="delete-modal-title">Delete Complaint?</h3>
+      <p class="confirm-modal-text">
+        Are you sure you want to permanently delete complaint <strong id="delete-modal-ref"></strong>? Any attached photo will also be removed. This cannot be undone.
+      </p>
+      <div class="confirm-modal-actions">
+        <button type="button" id="delete-modal-cancel" class="secondary-btn">Cancel</button>
+        <button type="button" id="delete-modal-confirm" class="danger-btn">Delete Complaint</button>
+      </div>
+    </div>
   </div>
 
   <script type="module" src="app.js"></script>

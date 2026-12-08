@@ -2,63 +2,128 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Helper: verifies user is logged in and their UID exists in the /staff whitelist collection
+    // Helper: verifies user is signed in and their UID exists in the /staff whitelist collection
     function isStaff() {
       return request.auth != null &&
         exists(/databases/$(database)/documents/staff/$(request.auth.uid));
     }
 
     match /complaints/{complaintId} {
-      // 1. Students: direct single-document read with exact reference key
+      // 1. Students: direct single-document read using exact private tracking ID
       allow get: if true;
 
-      // 2. Staff: list all complaints in the queue (public listing is denied)
+      // 2. Staff: list/stream all complaints in the dashboard (public listing denied)
       allow list: if isStaff();
 
-      // 3. Students: submit complaint with strict schema validation
-      allow create: if 
+      // 3. Students: submit complaint with strict schema, category, priority, and media validation
+      allow create: if
         request.resource.data.keys().hasAll([
-          'location', 'issueType', 'description', 'isUrgent',
-          'status', 'assignedOwner', 'expectedTime', 'createdAt'
+          'hostelName', 'roomNumber', 'location', 'issueType',
+          'description', 'priority', 'isUrgent', 'status',
+          'assignedOwner', 'expectedTime', 'staffRemarks', 'createdAt'
         ]) &&
         request.resource.data.keys().hasOnly([
-          'location', 'issueType', 'description', 'isUrgent',
-          'status', 'assignedOwner', 'expectedTime', 'createdAt'
+          'hostelName', 'roomNumber', 'location', 'issueType',
+          'description', 'priority', 'isUrgent', 'status',
+          'assignedOwner', 'expectedTime', 'staffRemarks', 'createdAt',
+          'photoUrl', 'photoPath', 'photoData'
         ]) &&
+        request.resource.data.hostelName is string &&
+        request.resource.data.hostelName.size() >= 2 &&
+        request.resource.data.hostelName.size() <= 80 &&
+        request.resource.data.roomNumber is string &&
+        request.resource.data.roomNumber.size() >= 1 &&
+        request.resource.data.roomNumber.size() <= 40 &&
         request.resource.data.location is string &&
-        request.resource.data.location.size() >= 3 &&
-        request.resource.data.location.size() <= 100 &&
+        request.resource.data.location.size() >= 2 &&
+        request.resource.data.location.size() <= 120 &&
         request.resource.data.issueType in [
-          'Electrical', 'Plumbing', 'Furniture', 'Door/Lock', 'Mess', 'Wi-Fi', 'Other'
+          'Furniture', 'Electricity', 'Plumbing', 'Wi-Fi', 'Cleaning', 'Other',
+          'Electrical', 'Door/Lock', 'Mess'
         ] &&
         request.resource.data.description is string &&
         request.resource.data.description.size() >= 5 &&
-        request.resource.data.description.size() <= 1000 &&
+        request.resource.data.description.size() <= 1500 &&
+        request.resource.data.priority in ['Low', 'Medium', 'High', 'Emergency'] &&
         request.resource.data.isUrgent is bool &&
         request.resource.data.status == 'Submitted' &&
         request.resource.data.assignedOwner == '' &&
         request.resource.data.expectedTime == '' &&
-        request.resource.data.createdAt is timestamp;
+        request.resource.data.staffRemarks == '' &&
+        request.resource.data.createdAt is timestamp &&
+        (
+          !('photoUrl' in request.resource.data) ||
+          (
+            request.resource.data.photoUrl is string &&
+            request.resource.data.photoUrl.size() >= 12 &&
+            request.resource.data.photoUrl.size() <= 1000 &&
+            request.resource.data.photoUrl[0:8] == 'https://'
+          )
+        ) &&
+        (
+          !('photoPath' in request.resource.data) ||
+          (
+            request.resource.data.photoPath is string &&
+            request.resource.data.photoPath.size() >= 5 &&
+            request.resource.data.photoPath.size() <= 300
+          )
+        ) &&
+        (
+          !('photoData' in request.resource.data) ||
+          (
+            request.resource.data.photoData is string &&
+            request.resource.data.photoData.size() >= 30 &&
+            request.resource.data.photoData.size() <= 450000 &&
+            (
+              request.resource.data.photoData[0:23] == 'data:image/jpeg;base64,' ||
+              request.resource.data.photoData[0:22] == 'data:image/png;base64,' ||
+              request.resource.data.photoData[0:23] == 'data:image/webp;base64,'
+            )
+          )
+        );
 
-      // 4. Staff: update only status, assignedOwner, expectedTime, and updatedAt
+      // 4. Staff: update only operational fields (status, technician, ETA, remarks, updatedAt)
       allow update: if isStaff() &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'status', 'assignedOwner', 'expectedTime', 'updatedAt'
+          'status', 'assignedOwner', 'expectedTime', 'staffRemarks', 'updatedAt'
         ]) &&
         request.resource.data.status in [
-          'Submitted', 'Assigned', 'In Progress', 'Resolved'
+          'Submitted', 'Pending', 'Assigned', 'In Progress', 'Resolved'
         ] &&
         request.resource.data.assignedOwner is string &&
         request.resource.data.assignedOwner.size() <= 100 &&
         request.resource.data.expectedTime is string &&
         request.resource.data.expectedTime.size() <= 100 &&
+        request.resource.data.staffRemarks is string &&
+        request.resource.data.staffRemarks.size() <= 500 &&
         request.resource.data.updatedAt is timestamp;
 
       // 5. Staff: delete complaints
       allow delete: if isStaff();
     }
 
-    // Staff whitelist: Read-only for authenticated staff member; write denied from client
+    // Aggregate public counters (zero PII, zero complaint details) for landing page stats
+    match /stats/public {
+      allow get: if true;
+      allow list: if false;
+
+      // Staff can sync exact aggregate counts at any time
+      allow create, update: if isStaff();
+
+      // Unauthenticated students may only increment total & pending by +1 on submission
+      allow update: if
+        request.resource.data.keys().hasAll(['total', 'pending', 'inProgress', 'resolved', 'updatedAt']) &&
+        request.resource.data.keys().hasOnly(['total', 'pending', 'inProgress', 'resolved', 'updatedAt']) &&
+        request.resource.data.total == resource.data.total + 1 &&
+        request.resource.data.pending == resource.data.pending + 1 &&
+        request.resource.data.inProgress == resource.data.inProgress &&
+        request.resource.data.resolved == resource.data.resolved &&
+        request.resource.data.updatedAt is timestamp;
+
+      allow delete: if false;
+    }
+
+    // Staff authorization whitelist: Read-only for the signed-in user themselves
     match /staff/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
       allow write: if false;

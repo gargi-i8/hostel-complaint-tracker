@@ -1,0 +1,29 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // Helper: verifies user is signed in and listed in Firestore /staff/{uid}
+    function isStaff() {
+      return request.auth != null &&
+        firestore.exists(/databases/(default)/documents/staff/$(request.auth.uid));
+    }
+
+    match /complaints/{complaintId}/{fileName} {
+      // Allow reading an uploaded complaint photo when the exact path/download URL is known
+      allow get: if true;
+
+      // Deny public bucket listing; only authorized staff can list files
+      allow list: if isStaff();
+
+      // Students can upload a compressed complaint image (max 2 MB, image/* MIME type)
+      allow create: if
+        request.resource != null &&
+        request.resource.size <= 2 * 1024 * 1024 &&
+        request.resource.contentType.matches('image/.*');
+
+      // Prevent overwriting existing images; allow staff to delete images when deleting complaints
+      allow update: if false;
+      allow delete: if isStaff();
+    }
+  }
+}
